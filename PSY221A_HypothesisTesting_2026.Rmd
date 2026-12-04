@@ -1,0 +1,135 @@
+---
+title: "PSY221A_HypothesisTesting_2026"
+output: html_document
+date: "2026-12-04"
+editor_options: 
+  chunk_output_type: console
+---
+
+#PSY221A: Correlation, t-test, and ANOVA
+
+## 1. Load the processed data
+
+```{r load}
+# Open the project's .Rproj file before running chunks.
+h1Data <- read.csv("DATA/processed_data/CLAProject_h1.csv")
+h2Data <- read.csv ("DATA/processed_data/CLAProject_h2.csv")
+
+# Check the variable types, missing values, and group sizes.
+str(h1Data)
+str(h2Data)
+
+h1Data$cot_educ <- factor(h1Data$cot_educ,
+                         levels = c("None","Primary","Secondary", "High school/technical college", "Bachelor", "Master", "PhD/MD/JD or equivalent"))
+
+str(h1Data$cot_educ)                         
+
+table(h1Data$cot_educ, useNA="ifany")
+```
+
+## 2. H2: Correlation
+
+```{r correlation}
+# cor() gives the correlation coefficient
+cor(h2Data$commitmentavg, h2Data$attractimp)
+
+# cor.test() gives a hypothesis test and a confidence interval.
+cor.test(h2Data$commitmentavg, h2Data$attractimp)
+# The default is a two-sided Pearson correlation test.
+# The null hypothesis is that the population correlation is zero.
+
+# The 95% confidence interval describes uncertainty about the population correlation.
+```
+
+## 3. H1: Independent-samples t-test
+
+```{r t_test}
+# For t-test, we will compare Male and Female respondents only. 
+# t-test is only for if you have a binary variable
+# Keep the original h1Data unchanged.
+
+h1Data$highschool <- ifelse(h1Data$cot_educ %in% c("Bachelor", "Master", "PhD/MD/JD or equivalent"), 
+                          "Bachelor or more", 
+                          "High school or less")
+
+h1Data$highschool <- factor(h1Data$highschool,
+                         levels = c("Bachelor or more" , "High school or less"))
+
+
+h1Data$highschoolOL <- ifelse(h1Data$cot_educ %in% c("High school/technical college", "Bachelor", "Master", "PhD/MD/JD or equivalent"), 
+                          "High school or more", 
+                          "Less than high school")
+
+h1Data$highschoolOL <- factor(h1Data$highschoolOL,
+                         levels = c("Less than high school", "High school or more"))
+
+ 
+
+str(h1Data$highschool)
+str(h1Data$highschoolOL)
+
+# Check the groups and their descriptive statistics before testing.
+table(h1Data$highschool)
+
+by(h1Data$geneqavg, h1Data$highschool, mean)
+
+# The null hypothesis is that the two population means are equal.
+# Conduct independent sample t-test
+# List outcome variable first 
+# 
+t.test(geneqavg ~ highschool, data=h1Data)
+
+t.test(geneqavg ~ highschoolOL, data=h1Data)
+
+
+library(ggplot2)
+h1Viol3 <- ggplot(data=h1Data,
+                aes(x=highschoolOL,
+                    y=geneqavg,
+                    fill=highschoolOL))+
+  labs(x="Educational Attainment: High school or more vs. Less than high school",
+       y="Attitude Towards Gender Equality",
+       title="Relationship between Educational Attainment and Gender Equality Attitude",
+       fill = "Education")+
+  theme_gray(base_size = 8)+
+  theme(axis.text.x = element_text(size = 8))+
+  geom_violin()+
+  geom_boxplot(width=.12)
+            ###Have to list violin 1st & boxplot 2nd or wont show up
+h1Viol3
+
+ggsave("figures/h1_figure_violin3.png", plot=h1Viol3, width=10, height=6, dpi=300)
+
+
+# Read the group means to see which group allocated more points on average.
+# t is the test statistic, df is the degrees of freedom, and p-value evaluates the null hypothesis.
+```
+
+## 4. H1: One-way ANOVA
+
+```{r anova}
+# Compare all education levels and gender equality attitudes 
+by(h1Data$geneqavg, h1Data$cot_educ, mean)
+
+# The null hypothesis is that all three population means are equal.
+# Save the ANOVA model, then use summary() to display the ANOVA table.
+h1Anova <- aov(geneqavg ~ cot_educ, data=h1Data)
+
+summary(h1Anova)
+# A significant result indicates that at least one population mean differs.
+
+```
+
+## 5. Which groups differ?
+
+```{r post_hoc}
+# Only do this if results are significant
+# After ANOVA, Tukey's test compares each pair of groups while adjusting for multiple comparisons.
+TukeyHSD(h1Anova)
+
+
+# diff is the first named group's mean minus the second named group's mean in each comparison label.
+# lwr and upr are the confidence limits; p adj is the adjusted p-value.
+```
+
+
