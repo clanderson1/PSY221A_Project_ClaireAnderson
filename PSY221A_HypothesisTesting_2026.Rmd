@@ -11,6 +11,8 @@ editor_options:
 ## 1. Load the processed data
 
 ```{r load}
+
+###JK: Good work! Nothing to revise :) ###
 # Open the project's .Rproj file before running chunks.
 h1Data <- read.csv("DATA/processed_data/CLAProject_h1.csv")
 h2Data <- read.csv ("DATA/processed_data/CLAProject_h2.csv")
